@@ -1,0 +1,12 @@
+[Unit]
+Description=Sailfish keyboard for Waydroid's Android apps
+# Registers with Android's service manager whenever Waydroid's container
+# runs; connects to maliit-server when Android asks for the keyboard
+After=maliit-server.service
+
+[Service]
+ExecStart=/usr/libexec/waydroid-keyboard-bridge
+Restart=on-failure
+
+[Install]
+WantedBy=user-session.target
