@@ -38,9 +38,9 @@ xpolicy drop-in classifies them) and tells mce a call is active.
 mkdir -p %{buildroot}%{_userunitdir}/user-session.target.wants
 ln -s ../waydroid-keyboard-bridge.service \
     %{buildroot}%{_userunitdir}/user-session.target.wants/waydroid-keyboard-bridge.service
-%config %{_sysconfdir}/pulse/xpolicy.conf.d/waydroid-audio.conf
 
 %files
+%config %{_sysconfdir}/pulse/xpolicy.conf.d/waydroid-audio.conf
 %{_libexecdir}/waydroid-keyboard-bridge
 %{_userunitdir}/waydroid-keyboard-bridge.service
 %{_userunitdir}/user-session.target.wants/waydroid-keyboard-bridge.service
