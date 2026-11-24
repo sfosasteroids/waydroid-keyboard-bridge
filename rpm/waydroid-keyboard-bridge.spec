@@ -1,6 +1,6 @@
 Name:       waydroid-keyboard-bridge
-Version:    0.2.1
-Release:    2
+Version:    0.3.0
+Release:    1
 Summary:    Sailfish keyboard for Waydroid's Android apps
 License:    GPLv2+
 URL:        https://github.com/sailfishos
@@ -9,6 +9,7 @@ BuildRequires:  pkgconfig(gio-2.0)
 BuildRequires:  pkgconfig(gio-unix-2.0)
 BuildRequires:  pkgconfig(libgbinder)
 BuildRequires:  pkgconfig(libglibutil)
+BuildRequires:  pkgconfig(libresource-glib)
 BuildRequires:  systemd
 Requires:   maliit-framework-wayland
 %{?systemd_requires}
@@ -21,6 +22,11 @@ keyboard when a text field has focus; it shows the Sailfish keyboard
 typed, as App Support does. Only Android's system uid, which the input
 method runs as, can use it.
 
+It also makes calls in Android apps calls on Sailfish OS: Android's audio
+mode comes through it, and during a call it holds an "aliencall" resource
+set (the audio policy routes Android's voice streams as a call; its
+xpolicy drop-in classifies them) and tells mce a call is active.
+
 %prep
 %setup -q -n %{name}-%{version}
 
@@ -32,6 +38,7 @@ method runs as, can use it.
 mkdir -p %{buildroot}%{_userunitdir}/user-session.target.wants
 ln -s ../waydroid-keyboard-bridge.service \
     %{buildroot}%{_userunitdir}/user-session.target.wants/waydroid-keyboard-bridge.service
+%config %{_sysconfdir}/pulse/xpolicy.conf.d/waydroid-audio.conf
 
 %files
 %{_libexecdir}/waydroid-keyboard-bridge

@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "bridge.h"
+#include "call.h"
 #include "display.h"
 #include "maliit.h"
 
@@ -23,6 +24,7 @@ typedef struct app {
     Bridge *bridge;
     Maliit *maliit;
     DisplayWatch *display;
+    Call *call;
     const char *device;
     GFileMonitor *device_monitor;
     int display_on; /* -1: not known yet */
@@ -49,6 +51,13 @@ on_update_surrounding(const char *text, int cursor, void *data)
 {
     App *app = data;
     maliit_update_surrounding(app->maliit, text, cursor);
+}
+
+static void
+on_audio_mode(int mode, void *data)
+{
+    App *app = data;
+    call_set_audio_mode(app->call, mode);
 }
 
 static void
@@ -112,7 +121,7 @@ static gboolean
 start_bridge(App *app)
 {
     static const BridgeCallbacks bridge_callbacks = {
-        on_show, on_hide, on_update_surrounding, on_client_gone,
+        on_show, on_hide, on_update_surrounding, on_client_gone, on_audio_mode,
     };
 
     if (app->bridge)
@@ -154,7 +163,8 @@ main(int argc, char **argv)
         on_commit, on_preedit, on_key, on_area, on_hidden,
     };
 
-    App app = { NULL, NULL, NULL, argc > 1 ? argv[1] : DEFAULT_DEVICE, NULL, -1 };
+    App app = { NULL, NULL, NULL, NULL, argc > 1 ? argv[1] : DEFAULT_DEVICE, NULL, -1 };
+    app.call = call_new();
     app.maliit = maliit_new(&maliit_callbacks, &app);
     app.display = display_watch_new(on_display, &app);
 
@@ -184,6 +194,7 @@ main(int argc, char **argv)
     g_main_loop_unref(loop);
 
     g_clear_object(&app.device_monitor);
+    call_free(app.call);
     display_watch_free(app.display);
     bridge_free(app.bridge);
     maliit_free(app.maliit);

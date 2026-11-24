@@ -21,6 +21,8 @@ typedef struct bridge_callbacks {
     void (*update_surrounding)(const char *text, int cursor, void *data);
     /* The input method went away (Android stopped, input method changed) */
     void (*client_gone)(void *data);
+    /* Android's audio mode (AudioManager.MODE_*) */
+    void (*audio_mode)(int mode, void *data);
 } BridgeCallbacks;
 
 /* Registers the service whenever Android's service manager is there */

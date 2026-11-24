@@ -18,6 +18,7 @@ enum {
     TX_SHOW = 2,
     TX_HIDE = 3,
     TX_UPDATE_SURROUNDING = 4,
+    TX_SET_AUDIO_MODE = 5,
 };
 
 /* IKeyboardClient transactions, oneway */
@@ -147,6 +148,13 @@ handle_transaction(GBinderLocalObject *obj, GBinderRemoteRequest *req, guint cod
         gbinder_reader_read_int32(&reader, &cursor);
         bridge->callbacks.update_surrounding(text, cursor, bridge->data);
         g_free(text);
+        break;
+    }
+    case TX_SET_AUDIO_MODE: {
+        gint32 mode = 0;
+        gbinder_reader_read_int32(&reader, &mode);
+        if (bridge->callbacks.audio_mode)
+            bridge->callbacks.audio_mode(mode, bridge->data);
         break;
     }
     default:
