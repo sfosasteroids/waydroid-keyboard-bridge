@@ -41,6 +41,7 @@ struct bridge {
     GBinderLocalObject *service;
     gulong presence_handler;
     gulong add_id;
+    guint retry_id;
     GBinderRemoteObject *client_object;
     GBinderClient *client;
     gulong death_handler;
@@ -155,16 +156,31 @@ handle_transaction(GBinderLocalObject *obj, GBinderRemoteRequest *req, guint cod
     return reply_status(obj, EX_NONE);
 }
 
+static void presence_changed(GBinderServiceManager *sm, void *data);
+
+static gboolean
+retry_add(gpointer data)
+{
+    Bridge *bridge = data;
+    bridge->retry_id = 0;
+    presence_changed(bridge->sm, bridge);
+    return G_SOURCE_REMOVE;
+}
+
 static void
 service_added(GBinderServiceManager *sm, int status, void *data)
 {
     Bridge *bridge = data;
     (void)sm;
     bridge->add_id = 0;
-    if (status)
-        g_warning("Cannot add the service %s: %d", SERVICE_NAME, status);
-    else
+    if (status) {
+        /* e.g. Android's service manager is there but not serving yet */
+        g_warning("Cannot add the service %s: %d, trying again", SERVICE_NAME, status);
+        if (!bridge->retry_id)
+            bridge->retry_id = g_timeout_add_seconds(2, retry_add, bridge);
+    } else {
         g_message("Service %s added", SERVICE_NAME);
+    }
 }
 
 /* Android's service manager came (container start): register again */
@@ -211,6 +227,8 @@ bridge_free(Bridge *bridge)
     drop_client(bridge);
     if (bridge->add_id)
         gbinder_servicemanager_cancel(bridge->sm, bridge->add_id);
+    if (bridge->retry_id)
+        g_source_remove(bridge->retry_id);
     gbinder_servicemanager_remove_handler(bridge->sm, bridge->presence_handler);
     gbinder_local_object_drop(bridge->service);
     gbinder_servicemanager_unref(bridge->sm);
