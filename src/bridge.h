@@ -33,5 +33,8 @@ void bridge_set_composing_text(Bridge *bridge, const char *text);
 void bridge_send_key(Bridge *bridge, int qt_key);
 void bridge_set_keyboard_height(Bridge *bridge, int height);
 void bridge_hidden(Bridge *bridge);
+/* Whether the host's display is on: Android sleeps while it is off (also
+ * sent to an input method that connects later) */
+void bridge_set_interactive(Bridge *bridge, int interactive);
 
 #endif

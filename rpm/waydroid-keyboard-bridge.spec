@@ -1,6 +1,6 @@
 Name:       waydroid-keyboard-bridge
-Version:    0.1.0
-Release:    3
+Version:    0.2.0
+Release:    1
 Summary:    Sailfish keyboard for Waydroid's Android apps
 License:    GPLv2+
 URL:        https://github.com/sailfishos

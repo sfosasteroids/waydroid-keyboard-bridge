@@ -27,6 +27,7 @@ enum {
     TX_SEND_KEY = 3,
     TX_SET_KEYBOARD_HEIGHT = 4,
     TX_HIDDEN = 5,
+    TX_SET_INTERACTIVE = 6,
 };
 
 /* AIDL exception codes in a reply */
@@ -43,7 +44,11 @@ struct bridge {
     GBinderRemoteObject *client_object;
     GBinderClient *client;
     gulong death_handler;
+    /* The display's state for Android, -1 while not known */
+    int interactive;
 };
+
+static void send_interactive(Bridge *bridge);
 
 static void
 drop_client(Bridge *bridge)
@@ -78,6 +83,7 @@ set_client(Bridge *bridge, GBinderRemoteObject *object)
     bridge->client = gbinder_client_new(object, CLIENT_IFACE);
     bridge->death_handler = gbinder_remote_object_add_death_handler(object, client_died, bridge);
     g_message("The input method connected");
+    send_interactive(bridge);
 }
 
 static GBinderLocalReply *
@@ -185,6 +191,7 @@ bridge_new(const char *device, const BridgeCallbacks *callbacks, void *data)
         return NULL;
     }
     Bridge *bridge = g_new0(Bridge, 1);
+    bridge->interactive = -1;
     bridge->callbacks = *callbacks;
     bridge->data = data;
     bridge->sm = sm;
@@ -282,4 +289,26 @@ bridge_hidden(Bridge *bridge)
     if (!req)
         return;
     client_send(bridge, TX_HIDDEN, req);
+}
+
+static void
+send_interactive(Bridge *bridge)
+{
+    if (bridge->interactive < 0)
+        return;
+    GBinderWriter writer;
+    GBinderLocalRequest *req = client_request(bridge, &writer);
+    if (!req)
+        return;
+    gbinder_writer_append_int32(&writer, bridge->interactive);
+    client_send(bridge, TX_SET_INTERACTIVE, req);
+}
+
+void
+bridge_set_interactive(Bridge *bridge, int interactive)
+{
+    if (!bridge)
+        return;
+    bridge->interactive = interactive ? 1 : 0;
+    send_interactive(bridge);
 }

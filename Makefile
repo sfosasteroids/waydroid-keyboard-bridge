@@ -7,14 +7,14 @@ PREFIX ?= /usr
 LIBEXECDIR ?= $(PREFIX)/libexec
 USERUNITDIR ?= $(PREFIX)/lib/systemd/user
 
-OBJS = src/main.o src/bridge.o src/maliit.o
+OBJS = src/main.o src/bridge.o src/display.o src/maliit.o
 
 all: waydroid-keyboard-bridge
 
 waydroid-keyboard-bridge: $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-src/%.o: src/%.c src/bridge.h src/maliit.h
+src/%.o: src/%.c src/bridge.h src/display.h src/maliit.h
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 install: waydroid-keyboard-bridge
