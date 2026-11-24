@@ -120,6 +120,12 @@ context_method(GDBusConnection *connection, const char *sender, const char *path
     } else if (!g_strcmp0(method, "imInitiatedHide")) {
         maliit->shown = FALSE;
         maliit->callbacks.hidden(maliit->data);
+    } else if (!g_strcmp0(method, "activationLostEvent")) {
+        /* Another client's text field took the keyboard */
+        if (maliit->shown) {
+            maliit->shown = FALSE;
+            maliit->callbacks.hidden(maliit->data);
+        }
     } else if (!g_strcmp0(method, "preeditRectangle")) {
         g_dbus_method_invocation_return_value(invocation,
                                               g_variant_new("(biiii)", FALSE, 0, 0, 0, 0));
@@ -204,7 +210,6 @@ connect_peer(Maliit *maliit)
     }
     maliit->closed_handler = g_signal_connect(maliit->peer, "closed",
                                               G_CALLBACK(peer_closed), maliit);
-    server_call(maliit, "activateContext", NULL);
     return TRUE;
 }
 
@@ -270,6 +275,10 @@ maliit_show(Maliit *maliit, const MaliitField *field)
     maliit->surrounding_text = g_strdup(field->surrounding_text);
     maliit->field = *field;
     maliit->field.surrounding_text = maliit->surrounding_text;
+    /* maliit-server serves one input context at a time and ignores the
+     * others: take it back from whichever client had it since (a Sailfish
+     * app's text field), as Maliit's own input contexts do on focus in */
+    server_call(maliit, "activateContext", NULL);
     server_call(maliit, "updateWidgetInformation",
                 g_variant_new("(@a{sv}b)", field_state(&maliit->field, TRUE), TRUE));
     server_call(maliit, "showInputMethod", NULL);
